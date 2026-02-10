@@ -1,0 +1,241 @@
+/* ========================= */
+/* CARD CONTENEDOR */
+/* ========================= */
+.table-card {
+  background: #ffffff;
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+  overflow-x: auto;
+  max-width: 1300px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* ========================= */
+/* TABLA BASE */
+/* ========================= */
+.tabla-actividades {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 900px;
+  font-size: 14px;
+}
+
+/* ========================= */
+/* CABECERA */
+/* ========================= */
+.tabla-actividades thead {
+  background: #f1f5f9;
+}
+
+.tabla-actividades th {
+  text-align: left;
+  padding: 14px;
+  font-weight: 600;
+  color: #0f172a;
+  white-space: nowrap;
+}
+
+/* ========================= */
+/* CELDAS */
+/* ========================= */
+.tabla-actividades td {
+  padding: 14px;
+  color: #334155;
+  vertical-align: middle;
+  border-bottom: none; /* 🔥 CLAVE */
+}
+
+/* ========================= */
+/* FILAS */
+/* ========================= */
+.tabla-actividades tbody tr {
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.tabla-actividades tbody tr:hover {
+  background: #f8fafc;
+}
+
+/* ========================= */
+/* TABLA VACÍA */
+/* ========================= */
+.tabla-vacia {
+  text-align: center;
+  padding: 30px;
+  color: #64748b;
+  font-style: italic;
+}
+
+/* ========================= */
+/* ESTADOS */
+/* ========================= */
+.estado {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-block;
+}
+
+.estado.pendiente {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.estado.en-proceso {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.estado.completado {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+/* ========================= */
+/* ACCIONES */
+/* ========================= */
+.acciones {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.btn {
+  border: none;
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: all 0.2s ease;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn.ver {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.btn.editar {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.btn.eliminar {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.btn:hover {
+  transform: scale(1.05);
+  opacity: 0.9;
+}
+
+/* ========================= */
+/* AVANCES */
+/* ========================= */
+.avance-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 160px;
+}
+
+.progress {
+  flex: 1;
+  height: 20px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.4s ease-in-out;
+}
+
+.progress-bar.rojo {
+  background: linear-gradient(90deg, #ef4444, #dc2626);
+}
+
+.progress-bar.amarillo {
+  background: linear-gradient(90deg, #facc15, #eab308);
+}
+
+.progress-bar.verde {
+  background: linear-gradient(90deg, #22c55e, #16a34a);
+}
+
+.avance-text {
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 38px;
+  text-align: right;
+}
+
+/* ========================= */
+/* JERARQUÍA PADRE / HIJA */
+/* ========================= */
+.fila-padre {
+  background: #f8fafc;
+  cursor: pointer;
+}
+
+.fila-padre:hover {
+  background: #eef2ff;
+}
+
+.fila-hija {
+  background: #ffffff;
+  border-bottom: none; /* hijas no cortan la línea */
+}
+
+.fila-hija:last-of-type {
+  border-bottom: 1px solid #e5e7eb; /* cierre del bloque */
+}
+
+.hija-nombre {
+  padding-left: 30px;
+  color: #475569;
+  font-style: italic;
+}
+
+/* ========================= */
+/* APOYOS */
+/* ========================= */
+.lista-apoyos {
+  padding-left: 18px;
+  margin: 0;
+}
+
+.lista-apoyos li {
+  list-style: disc;
+  font-size: 13px;
+  color: #334155;
+}
+
+/* ========================= */
+/* ICONO CARPETA */
+/* ========================= */
+.icono-carpeta {
+  display: inline-block;
+  margin-right: 6px;
+}
+
+/* ========================= */
+/* RESPONSIVE */
+/* ========================= */
+@media (max-width: 768px) {
+  .table-card {
+    padding: 10px;
+  }
+
+  .acciones {
+    justify-content: flex-start;
+  }
+}
