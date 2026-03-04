@@ -2,15 +2,32 @@ import { useEffect, useState } from "react";
 import TablaSolicitudes from "../components/TablaSolicitudes";
 import "../assets/css/tablaSolicitudes.css";
 
-const API_SOLICITUDES =
-  "https://cv8qdx88-3000.use2.devtunnels.ms/api";
-
 const MisSolicitudes = () => {
   const [solicitudes, setSolicitudes] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch(`${API_SOLICITUDES}/solicitudes/`)
+    const userString = localStorage.getItem("userData");
+
+    // 🔥 Si no hay usuario guardado
+    if (!userString) {
+      window.location.href = "/";
+      return;
+    }
+
+    const userData = JSON.parse(userString);
+
+    console.log("Usuario logueado:", userData);
+
+    // 🔥 Ajusta esto según cómo guardes el id
+    const userId = userData.id || userData?.idapp?.id;
+
+    if (!userId) {
+      console.log("No se encontró id del usuario");
+      return;
+    }
+
+    fetch(`${import.meta.env.VITE_API_URL}/solicitudes/solicitanteYResponsable/${userId}`)
       .then((res) => {
         if (!res.ok) {
           throw new Error("Error al cargar solicitudes");
@@ -26,6 +43,7 @@ const MisSolicitudes = () => {
       .finally(() => {
         setLoading(false);
       });
+
   }, []);
 
   return (

@@ -14,7 +14,11 @@ import Equipo from "./pages/Equipo";
 import EditarAvance from "./pages/EditarAvance";
 import VerActividad from "./pages/VerActividad";
 import EditarActividad from "./pages/EditarActividad";
+import SolicitudesPendientes from "./pages/SolicitudesPendientes";
+import VerSolicitudPage from "./pages/VerSolicitudPage";
 import MainLayout from "./layouts/MainLayout";
+import CrearActividadHija from "./pages/CrearActividadHija";
+import MisActividadescopy from "./pages/MisActividadescopy";
 
 function App() {
   return (
@@ -23,21 +27,26 @@ function App() {
 
         {/* LOGIN → SIN SIDEBAR */}
         <Route element={<AuthLayout />}>
-          <Route path="/login" element={<Login />} />
+          <Route path="/" element={<Login />} />
         </Route>
 
         {/* SISTEMA → CON SIDEBAR */}
         <Route element={<MainLayout />}>
-          <Route path="/" element={<MisSolicitudes />} />
+          <Route path="/solicitudes" element={<MisSolicitudes />} />
           <Route path="/nueva-solicitud" element={<NuevaSolicitud />} />
           <Route path="/gestion" element={<GestionSolicitudes />} />
+          <Route path="/solicitudes-pendientes"element={<SolicitudesPendientes />} />
+          <Route path="/solicitudes/ver/:id" element={<VerSolicitudPage />} />
+
 
           {/* ACTIVIDADES */}
           <Route path="/actividades" element={<MisActividades />} />
-          <Route path="/nueva-actividad" element={<NuevaActividad />} />
+          <Route path="/nueva-actividad/:solicitudId" element={<NuevaActividad />} />
           <Route path="/actividades/ver/:id" element={<VerActividad />} />
           <Route path="/actividades/editar/:id" element={<EditarActividad />} />
           <Route path="/actividades/hija/editar/:id" element={<EditarAvance />} />
+          <Route path="/solicitudes/:solicitudId/crear-hija" element={<CrearActividadHija />} />
+          <Route path="/gestion-actividades" element={<MisActividadescopy />} />
 
           <Route path="/historial" element={<Historial />} />
           <Route path="/equipo" element={<Equipo />} />

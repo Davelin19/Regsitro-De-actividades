@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useState } from "react";
-import "../assets/css/gestionSolicitudes.css"
+import "../assets/css/gestionSolicitudes.css";
 
 const TextoVerMas = ({ texto, maxChars = 80 }) => {
   const [expandido, setExpandido] = useState(false);
@@ -12,7 +12,8 @@ const TextoVerMas = ({ texto, maxChars = 80 }) => {
   return (
     <div>
       <div className={`gs-texto ${expandido ? "expandido" : ""}`}>
-        {texto}
+        {expandido ? texto : texto.slice(0, maxChars)}
+        {!expandido && esLargo && "..."}
       </div>
 
       {esLargo && (
@@ -28,14 +29,20 @@ const TextoVerMas = ({ texto, maxChars = 80 }) => {
 };
 
 const TablaSolicitudes = ({ solicitudes = [] }) => {
+
+  const userData = JSON.parse(localStorage.getItem("userData"));
+  const usuarioLogueado = userData?.user;
+  const idapp = userData?.idapp
+
   return (
     <div className="gs-table-wrapper">
       <table className="gs-table">
         <thead>
           <tr>
-            <th width="10px">ID</th>
-            <th>Solicitante</th>
+            <th>ID</th>
             <th>Solicitud</th>
+            <th>solicitante</th>
+            <th>Fecha</th>
             <th>Estado</th>
             <th className="gs-actions-header">Acción</th>
           </tr>
@@ -49,41 +56,66 @@ const TablaSolicitudes = ({ solicitudes = [] }) => {
               </td>
             </tr>
           ) : (
-            solicitudes.map((s) => (
-              <tr key={s.id}>
-                <td width="10px">{s.id}</td>
-                <td>{s.nombre_solicitante}</td>
+            solicitudes.map((s) => {
 
-                {/* 🔹 TEXTO CON VER MÁS */}
-                <td>
-                  <TextoVerMas texto={s.actividad} />
-                </td>
+              const esResponsable =
+                idapp?.id === s.responsable;
 
-                {/* ESTADO */}
-                <td>
-                  <span className={`gs-badge ${s.estado.toLowerCase()}`}>
-                    {s.estado}
-                  </span>
-                </td>
+              return (
+                <tr key={s.id}>
+                  <td>{s.id}</td>
 
-                {/* ACCIÓN */}
-                <td className="gs-actions-cell">
-                  <div className="gs-actions">
-                    <Link
-                      to="/nueva-actividad"
-                      state={{
-                        solicitudId: s.id,
-                        solicitudNombre: s.nombre,
-                      }}
-                      className="gs-btn gs-btn-approve"
-                      title="Crear actividad"
-                    >
-                      ➕
-                    </Link>
-                  </div>
-                </td>
-              </tr>
-            ))
+                  <td>
+                    <TextoVerMas texto={s.actividad} />
+                  </td>
+
+                  {/* 🔥 NUEVA COLUMNA SOLICITANTE */}
+                  <td>
+                    {s.nombre_solicitante || "—"}
+                  </td>
+
+                  <td>
+                    {s.fecha_solicitud
+                      ? s.fecha_solicitud.slice(0, 10)
+                      : "—"}
+                  </td>
+
+                  <td>
+                    <span className={`gs-badge ${(s.estado || "").toLowerCase()}`}>
+                      {s.estado}
+                    </span>
+                  </td>
+
+                  <td className="gs-actions-cell">
+                    <div className="gs-actions">
+
+                      <Link
+                        to={`/solicitudes/ver/${s.id}`}
+                        className="gs-btn gs-btn-view"
+                        title="Ver solicitud"
+                      >
+                        👁
+                      </Link>
+
+                      {/* 🔥 SOLO EL RESPONSABLE VE ESTO */}
+                      {esResponsable && (
+                        <Link
+                          to={`/nueva-actividad/${s.id}`}
+                          state={{
+                            solicitudNombre: s.actividad,
+                          }}
+                          className="gs-btn gs-btn-approve"
+                          title="Crear actividad"
+                        >
+                          ➕
+                        </Link>
+                      )}
+
+                    </div>
+                  </td>
+                </tr>
+              );
+            })
           )}
         </tbody>
       </table>

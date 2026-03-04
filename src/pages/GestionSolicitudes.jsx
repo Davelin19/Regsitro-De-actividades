@@ -1,148 +1,93 @@
 import { useState, useEffect } from "react";
 import "../assets/css/gestionSolicitudes.css";
+import ModalVerGestionSolicitud from "../components/ModalVerGestionSolicitud";
 
-const API_SOLICITUDES =
-  "https://cv8qdx88-3000.use2.devtunnels.ms/api";
+const API_BASE = "https://cv8qdx88-3000.use2.devtunnels.ms/api";
 
 export default function GestionSolicitudes() {
   const [solicitudes, setSolicitudes] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  // =========================
-  // GET → CARGAR SOLICITUDES
-  // =========================
+  const [modalOpen, setModalOpen] = useState(false);
+  const [solicitudSeleccionada, setSolicitudSeleccionada] = useState(null);
+
   useEffect(() => {
-    fetch(`${API_SOLICITUDES}/solicitudes`)
-      .then((res) => {
-        if (!res.ok) throw new Error("Error al cargar solicitudes");
-        return res.json();
-      })
-      .then(setSolicitudes)
-      .catch((err) =>
-        console.error("Error cargando solicitudes:", err)
-      );
+    fetch(`${API_BASE}/solicitudes`)
+      .then(res => res.json())
+      .then(data => setSolicitudes(data))
+      .catch(err => console.error("Error cargando datos:", err))
+      .finally(() => setLoading(false));
   }, []);
 
-  // =========================
-  // PATCH → DECISIÓN
-  // =========================
-  const decidirSolicitud = (id, estado, observaciones = "") => {
-    fetch(`${API_SOLICITUDES}/solicitudes/${id}/decision`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ estado, observaciones }),
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error("Error al decidir solicitud");
-        return res.json();
-      })
-      .then(() => {
-        setSolicitudes((prev) =>
-          prev.map((s) =>
-            s.id === id ? { ...s, estado, observaciones } : s
-          )
-        );
-      })
-      .catch((err) =>
-        console.error("Error al decidir solicitud:", err)
-      );
+  const abrirModal = (solicitud) => {
+    setSolicitudSeleccionada(solicitud);
+    setModalOpen(true);
   };
+
+  const cerrarModal = () => {
+    setModalOpen(false);
+    setSolicitudSeleccionada(null);
+  };
+
+  if (loading) return <div className="loading-state">Cargando solicitudes...</div>;
 
   return (
     <div className="gs-container">
       <div className="gs-card">
+        <h1 className="page-title">Gestión de Solicitudes</h1>
 
-        {/* HEADER */}
-        <div className="gs-header">
-          <h1 className="gs-title">Gestión de Solicitudes</h1>
-          <p className="gs-subtitle">
-            Administración y control de solicitudes registradas
-          </p>
-        </div>
-
-        {/* TABLA */}
         <div className="gs-table-wrapper">
-         <table className="gs-table">
-  <thead>
-    <tr>
-      <th>Fecha</th>
-      <th>Solicitante</th>
-      <th>Actividad</th>
-      <th>Justificación</th>
-      <th>Observaciones</th>
-      <th>Estado</th>
-      <th>Acciones</th>
-    </tr>
-  </thead>
-
-  <tbody>
-    {solicitudes.length === 0 ? (
-      <tr>
-        <td colSpan="7" className="tabla-vacia">
-          No hay solicitudes registradas
-        </td>
-      </tr>
-    ) : (
-      solicitudes.map((s) => (
-        <tr key={s.id}>
-          <td>{new Date(s.fecha_solicitud).toLocaleString()}</td>
-          <td>{s.nombre_solicitante}</td>
-          <td>{s.actividad}</td>
-
-          {/* JUSTIFICACIÓN */}
-          <td className="col-texto">
-            {s.justificacion || "—"}
-          </td>
-
-          {/* OBSERVACIONES */}
-          <td className="col-texto observacion">
-            {s.observaciones || "—"}
-          </td>
-
-          {/* ESTADO */}
-          <td>
-            <span
-              className={`gs-badge ${s.estado.toLowerCase().trim()}`}
-            >
-              {s.estado}
-            </span>
-          </td>
-
-          {/* ACCIONES */}
-          <td className="gs-actions">
-            <span>
-            <button
-              className="gs-btn gs-btn-approve"
-              disabled={s.estado === "Aprobada"}
-              onClick={() =>
-                decidirSolicitud(s.id, "Aprobada")
-              }
-            >
-              ✔
-            </button>
-            </span>
-              <span>
-            <button
-              className="gs-btn gs-btn-reject"
-              disabled={s.estado === "Rechazada"}
-              onClick={() => {
-                const obs = prompt("Motivo del rechazo:");
-                if (obs) {
-                  decidirSolicitud(s.id, "Rechazada", obs);
-                }
-              }}
-            >
-              ✖
-            </button>
-            </span>
-          </td>
-        </tr>
-      ))
-    )}
-  </tbody>
-</table>
-
+          <table className="gs-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Solicitante</th>
+                <th>Actividad</th>
+                <th>Estado</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+              {solicitudes.filter(s => s.estado !== "Pendiente").length === 0 ? (
+                <tr>
+                  <td colSpan="5" className="text-center">
+                    No hay solicitudes gestionadas
+                  </td>
+                </tr>
+              ) : (
+                solicitudes
+                  .filter(s => s.estado !== "Pendiente")
+                  .map((s) => (
+                    <tr key={s.id}>
+                      <td>{new Date(s.fecha_solicitud).toLocaleDateString()}</td>
+                      <td><strong>{s.nombre_solicitante}</strong></td>
+                      <td>{s.actividad}</td>
+                      <td>
+                        <span className={`gs-badge ${s.estado.toLowerCase().trim()}`}>
+                          {s.estado}
+                        </span>
+                      </td>
+                      <td>
+                        <button
+                          className="gs-btn-ver"
+                          onClick={() => abrirModal(s)}
+                        >
+                          👁 Ver
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
+
+      <ModalVerGestionSolicitud
+        isOpen={modalOpen}
+        onClose={cerrarModal}
+        solicitud={solicitudSeleccionada}
+      />
     </div>
   );
 }

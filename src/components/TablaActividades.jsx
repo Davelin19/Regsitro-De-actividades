@@ -1,26 +1,144 @@
-import { useState } from "react";
+import React, { useState, useMemo, Fragment, useEffect } from "react";
 import { Link } from "react-router-dom";
 import "../assets/css/tablaActividades.css";
 
-const TablaActividades = ({ actividades = [], onEliminar }) => {
+const TablaActividades = ({
+  actividades = [],
+  onEliminar,
+  onActualizarEstado,
+  onIniciar
+}) => {
   const [padreAbierto, setPadreAbierto] = useState(null);
 
-  // 🔹 SOLO ACTIVIDADES PADRE
-  const actividadesPadre = actividades.filter(
-    (a) => a.tipo === "padre" && !a.eliminado
-  );
+  const usuario = JSON.parse(localStorage.getItem("userData")) || {};
+  const esSuperAdmin = usuario?.idapp?.rol === "Superadministrador";
 
-  // 🔹 OBTENER HIJAS
-  const obtenerHijas = (padreId) =>
+  // =========================
+  // FILTRO PADRES (sin eliminadas)
+  // =========================
+  const actividadesPadre = useMemo(() => {
+    return actividades
+      .filter(
+        (a) =>
+          a.tipo === "Padre" &&
+          !a.eliminado &&
+          a.estado !== "Completada" &&
+          a.estado !== "Eliminada"
+      )
+      .sort((a, b) =>
+        a.estado === "Bloqueada" ? 1 : -1
+      );
+  }, [actividades]);
+
+  // =========================
+  // HIJAS (sin eliminadas)
+  // =========================
+  const obtenerHijas = (padre) =>
     actividades.filter(
       (a) =>
-        a.tipo === "hijo" &&
-        a.padreId === padreId &&
-        !a.eliminado
+        a.tipo === "Hija" &&
+        Number(a.padre) === Number(padre) &&
+        !a.eliminado &&
+        a.estado !== "Completada" &&
+        a.estado !== "Eliminada"
     );
 
-  const togglePadre = (id) => {
-    setPadreAbierto(padreAbierto === id ? null : id);
+  const completarActividad = async (id) => {
+    try {
+      await fetch(
+        `${import.meta.env.VITE_API_URL}/actividades/${id}/completar`,
+        { method: "PATCH" }
+      );
+      alert("Actividad completada");
+    } catch {
+      alert("Error al aprobar la actividad");
+    }
+  };
+
+  const togglePadre = (id) =>
+    setPadreAbierto((prev) => (prev === id ? null : id));
+
+  const estadoClase = (estado = "") =>
+    (estado || "No iniciada")
+      .toLowerCase()
+      .replace(/\s+/g, "-");
+
+  // =========================
+  // AUTO POR APROBAR
+  // =========================
+  useEffect(() => {
+    actividades.forEach((a) => {
+      if (
+        a.avance === 100 &&
+        a.estado !== "Por aprobar" &&
+        a.estado !== "Completada"
+      ) {
+        onActualizarEstado?.(a.id, "Por aprobar");
+      }
+    });
+  }, [actividades, onActualizarEstado]);
+
+  // =========================
+  // BOTONES COMPACTADOS
+  // =========================
+  const renderBotones = (actividad) => {
+    const { estado, id, tipo, solicitud_id } = actividad;
+    if (estado === "Completada" || estado === "Eliminada") return null;
+
+    const esPadre = tipo === "Padre";
+
+    const botones = {
+      "No iniciada": (
+        <>
+          <button className="btn iniciar" onClick={() => onIniciar(id)}>▶</button>
+          <Link to={`/actividades/editar/${id}`} className="btn editar">✏️</Link>
+          <button className="btn eliminar" onClick={() => onEliminar?.(id)}>🗑</button>
+          {esPadre && (
+            <Link
+              to={`/solicitudes/${solicitud_id}/crear-hija?hijaDe=${id}`}
+              className="btn crear-hija"
+            >
+              ➕
+            </Link>
+          )}
+        </>
+      ),
+
+      "En curso": (
+        <>
+          <button onClick={() => onActualizarEstado?.(id, "Bloqueada")}>🔒</button>
+          <Link to={`/actividades/editar/${id}`} className="btn editar">✏️</Link>
+          <button className="btn eliminar" onClick={() => onEliminar?.(id)}>🗑</button>
+          {esPadre && (
+            <Link
+              to={`/solicitudes/${solicitud_id}/crear-hija?hijaDe=${id}`}
+              className="btn crear-hija"
+            >
+              ➕
+            </Link>
+          )}
+        </>
+      ),
+
+      "Bloqueada": (
+        <>
+          <button onClick={() => onActualizarEstado?.(id, "En curso")}>🔓</button>
+          <Link to={`/actividades/editar/${id}`} className="btn editar">✏️</Link>
+          <button className="btn eliminar" onClick={() => onEliminar?.(id)}>🗑</button>
+        </>
+      ),
+
+      "Por aprobar": esSuperAdmin ? (
+        <button className="btn aprobar" onClick={() => completarActividad(id)}>✅</button>
+      ) : null
+    };
+
+    return (
+      <>
+        <Link to={`/actividades/ver/${id}`} className="btn ver">👁</Link>
+        {botones[estado] || null}
+      </>
+    );
   };
 
   return (
@@ -32,181 +150,59 @@ const TablaActividades = ({ actividades = [], onEliminar }) => {
             <th>Actividad</th>
             <th>Estado</th>
             <th>Responsable</th>
-            <th>Avances</th>
-            <th>Apoyos</th>
-            <th>Fecha inicio</th>
-            <th>Fecha fin</th>
+            <th>Avance</th>
             <th>Acciones</th>
           </tr>
         </thead>
 
         <tbody>
-          {actividadesPadre.length === 0 ? (
-            <tr>
-              <td colSpan="9" className="tabla-vacia">
-                No hay actividades padre registradas
-              </td>
-            </tr>
-          ) : (
-            actividadesPadre.map((padre, index) => {
-              const hijas = obtenerHijas(padre.id);
-              const abierto = padreAbierto === padre.id;
+          {actividadesPadre.map((padre, index) => {
+            const hijas = obtenerHijas(padre.id);
+            const abierto = padreAbierto === padre.id;
 
-              return (
-                <>
-                  {/* ===== PADRE ===== */}
-                  <tr
-                    key={padre.id}
-                    className="fila-padre"
-                    onClick={() => togglePadre(padre.id)}
+            return (
+              <Fragment key={padre.id}>
+                <tr
+                  className="fila-padre"
+                  onClick={() => togglePadre(padre.id)}
+                >
+                  <td>{index + 1}</td>
+                  <td>{abierto ? "📂" : "📁"} {padre.tarea}</td>
+                  <td>
+                    <span className={`estado ${estadoClase(padre.estado)}`}>
+                      {padre.estado}
+                    </span>
+                  </td>
+                  <td>{padre.nombre_responsable || "—"}</td>
+                  <td>{padre.avance || 0}%</td>
+                  <td
+                    className="acciones"
+                    onClick={(e) => e.stopPropagation()}
                   >
-                    <td>{index + 1}</td>
-                    <strong className="padre-nombre">
-                      {abierto ? "📂" : "📁"} {padre.nombre}
-                    </strong>
-                    <td>
-                      <span
-                        className={`estado ${padre.estado
-                          .replace(" ", "-")
-                          .toLowerCase()}`}
-                      >
-                        {padre.estado}
-                      </span>
-                    </td>
+                    {renderBotones(padre)}
+                  </td>
+                </tr>
 
-                    <td>{padre.responsable}</td>
-
-                    <td>
-                      <div className="avance-wrapper">
-                        <div className="progress">
-                          <div
-                            className={`progress-bar ${
-                              padre.avances < 50
-                                ? "rojo"
-                                : padre.avances < 80
-                                ? "amarillo"
-                                : "verde"
-                            }`}
-                            style={{ width: `${padre.avances}%` }}
-                          />
-                        </div>
-                        <span className="avance-text">
-                          {padre.avances}%
+                {abierto &&
+                  hijas.map((hija) => (
+                    <tr key={hija.id} className="fila-hija">
+                      <td></td>
+                      <td>↳ {hija.tarea}</td>
+                      <td>
+                        <span className={`estado ${estadoClase(hija.estado)}`}>
+                          {hija.estado}
                         </span>
-                      </div>
-                    </td>
-
-                    <td>
-                      {padre.apoyos ? (
-                        <ul className="lista-apoyos">
-                          {padre.apoyos.split(",").map((a, i) => (
-                            <li key={i}>{a.trim()}</li>
-                          ))}
-                        </ul>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-
-                    <td>{padre.fechaInicio}</td>
-                    <td>{padre.fechaFin}</td>
-
-                    <td
-                      className="acciones"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <Link
-                        to={`/actividades/ver/${padre.id}`}
-                        className="btn ver"
-                      >
-                        👁
-                      </Link>
-
-                      <Link
-                        to={`/actividades/editar/${padre.id}`}
-                        className="btn editar"
-                      >
-                        ✏️
-                      </Link>
-
-                      <button
-                        className="btn eliminar"
-                        onClick={() => onEliminar(padre.id)}
-                      >
-                        🗑
-                      </button>
-                    </td>
-                  </tr>
-
-                  {/* ===== HIJAS ===== */}
-                  {abierto &&
-                    hijas.map((hija) => (
-                      <tr key={hija.id} className="fila-hija">
-                        <td></td>
-
-                        <td className="hija-nombre">
-                          ↳ {hija.nombre}
-                        </td>
-
-                        <td>
-                          <span
-                            className={`estado ${hija.estado
-                              .replace(" ", "-")
-                              .toLowerCase()}`}
-                          >
-                            {hija.estado}
-                          </span>
-                        </td>
-
-                        <td>{hija.responsable}</td>
-
-                        <td>
-                          <div className="avance-wrapper">
-                            <div className="progress">
-                              <div
-                                className="progress-bar verde"
-                                style={{ width: `${hija.avances}%` }}
-                              />
-                            </div>
-                            <span className="avance-text">
-                              {hija.avances}%
-                            </span>
-                          </div>
-                        </td>
-
-                        <td>—</td>
-                        <td>{hija.fechaInicio}</td>
-                        <td>{hija.fechaFin}</td>
-
-                        <td className="acciones">
-                          <Link
-                            to={`/actividades/ver/${hija.id}`}
-                            className="btn ver"
-                          >
-                            👁
-                          </Link>
-
-                         <Link
-                          to={`/actividades/editar/${hija.id}`}
-                            className="btn editar"
-                          >
-                            ✏️
-                          </Link>
-
-                          <button
-                            className="btn eliminar"
-                            onClick={() => onEliminar(hija.id)}
-                          >
-                            🗑
-                          </button>
-
-                        </td>
-                      </tr>
-                    ))}
-                </>
-              );
-            })
-          )}
+                      </td>
+                      <td>{hija.nombre_responsable}</td>
+                      <td>{hija.avance || 0}%</td>
+                      <td className="acciones">
+                        {renderBotones(hija)}
+                      </td>
+                    </tr>
+                  ))}
+              </Fragment>
+            );
+          })}
         </tbody>
       </table>
     </div>

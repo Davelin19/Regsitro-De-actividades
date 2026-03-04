@@ -1,9 +1,20 @@
+import { useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import "../assets/css/Login.css";
 import HeaderLogin from "../components/HeaderLogin";
 import FormLogin from "../components/FormLogin";
 import FooterLogin from "../components/FooterLogin";
 
 const Login = () => {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    // Redirect to /solicitudes if already logged in
+    if (localStorage.getItem("userData") != null) {
+      navigate("/solicitudes");
+    }
+  }, [navigate]);
+
   return (
     <div className="login-wrapper">
       {/* LADO IZQUIERDO - Solo visible en pantallas grandes */}

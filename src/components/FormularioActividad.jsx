@@ -1,17 +1,29 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import "../assets/css/FormularioActividad.css";
 
-export default function FormularioActividad({ onCerrar }) {
+export default function FormularioActividad() {
+
+  const navigate = useNavigate();
+
+  const userData = JSON.parse(localStorage.getItem("userData"));
+  const idapp = userData.idapp
+  const usuarioLogueado = userData?.user;
+  const token = userData?.token;
+
   const [formulario, setFormulario] = useState({
     fecha: "",
-    solicitante: "",
     nombre: "",
     justificacion: "",
   });
 
   useEffect(() => {
     const hoy = new Date().toISOString().split("T")[0];
-    setFormulario((prev) => ({ ...prev, fecha: hoy }));
+
+    setFormulario((prev) => ({
+      ...prev,
+      fecha: hoy,
+    }));
   }, []);
 
   const handleChange = (e) => {
@@ -22,29 +34,42 @@ export default function FormularioActividad({ onCerrar }) {
     }));
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+const handleSubmit = async (e) => {
+  e.preventDefault();
 
-    const solicitudesGuardadas =
-      JSON.parse(localStorage.getItem("solicitudes")) || [];
-
-    const nuevaSolicitud = {
-      id: Date.now(), // ✅ mejor que length + 1
-      fecha: formulario.fecha,
-      solicitante: formulario.solicitante,
-      nombre: formulario.nombre,
-      justificacion: formulario.justificacion,
-      estado: "Pendiente",
-    };
-
-    localStorage.setItem(
-      "solicitudes",
-      JSON.stringify([...solicitudesGuardadas, nuevaSolicitud])
+  try {
+    const response = await fetch(
+      `${import.meta.env.VITE_API_URL}/solicitudes`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          // Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          // fecha: formulario.fecha,
+          actividad: formulario.nombre,
+          justificacion: formulario.justificacion,
+          solicitante: idapp?.id,
+        }),
+      }
     );
 
-    alert("Solicitud registrada correctamente");
-    onCerrar();
-  };
+    const data = await response.json(); // 👈 mover esto antes
+
+    if (!response.ok) {
+      console.log("ERROR BACKEND:", data);
+      throw new Error(data.message || "Error al crear solicitud");
+    }
+
+    alert("Solicitud creada correctamente ✅");
+    navigate("/solicitudes");
+
+  } catch (error) {
+    console.error("ERROR COMPLETO:", error);
+    alert(error.message);
+  }
+};
 
   return (
     <div className="form-container">
@@ -55,6 +80,7 @@ export default function FormularioActividad({ onCerrar }) {
 
       <form onSubmit={handleSubmit}>
         <div className="form-grid">
+
           <div className="form-group">
             <label className="form-label">Fecha</label>
             <input
@@ -65,21 +91,14 @@ export default function FormularioActividad({ onCerrar }) {
             />
           </div>
 
-          {/* 🔽 SELECT SOLICITANTE */}
           <div className="form-group">
             <label className="form-label">Solicitante</label>
-            <select
-              name="solicitante"
-              value={formulario.solicitante}
-              onChange={handleChange}
-              required
+            <input
+              type="text"
+              value={usuarioLogueado?.nombre || ""}
+              disabled
               className="form-input"
-            >
-              <option value="">Seleccione</option>
-              <option value="José Ricardo">José Ricardo</option>
-              <option value="Carlos Herrera">Carlos Herrera</option>
-              <option value="Daniel Ojeda">Daniel Ojeda</option>
-            </select>
+            />
           </div>
 
           <div className="form-group full">
@@ -107,10 +126,15 @@ export default function FormularioActividad({ onCerrar }) {
               placeholder="Explique el motivo"
             />
           </div>
+
         </div>
 
         <div className="form-actions">
-          <button type="button" onClick={onCerrar} className="btn-cancel">
+          <button
+            type="button"
+            onClick={() => navigate("/mis-solicitudes")}
+            className="btn-cancel"
+          >
             Cancelar
           </button>
 

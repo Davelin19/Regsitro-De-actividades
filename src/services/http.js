@@ -7,11 +7,15 @@ const http = axios.create({
         "Access-Control-Allow-Origin": "*",
     },
 });
-// Agregar un interceptor para incluir el token en cada solicitud
+
+// Agregar un interceptor para incluir credenciales en cada solicitud
 http.interceptors.request.use((config => {
-    const token = localStorage.getItem("token");
-    if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
+    const userData = localStorage.getItem("userData");
+    if (userData) {
+        const user = JSON.parse(userData);
+        if (user.token) {
+            config.headers.Authorization = `Bearer ${user.token}`;
+        }
     }
     return config;
 }), (error) => {
@@ -25,7 +29,8 @@ http.interceptors.response.use((response) => {
     return response;
 }, (error) => {
     if (error.response && error.response.status === 401) {
-        localStorage.removeItem("token");
+        localStorage.removeItem("userData");
+        window.location.href = "/";
     }
     return Promise.reject(error);
 });

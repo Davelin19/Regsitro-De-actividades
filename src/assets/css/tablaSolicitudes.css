@@ -11,9 +11,11 @@
 .tabla-solicitudes {
   width: 100%;
   border-collapse: collapse;
-  table-layout: fixed; /* 🔑 evita desalineaciones */
+  table-layout: auto; /* 🔑 evita desalineaciones */
   font-size: 14px;
 }
+
+
 
 /* ===== HEADER ===== */
 .tabla-solicitudes thead {
